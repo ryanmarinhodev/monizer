@@ -95,11 +95,12 @@ jobs:
           FRONTEND: ${{ steps.images.outputs.frontend }}
           SSH_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
-          HOST: ${{ secrets.VPS_HOST }}
-          SSH_USER: ${{ secrets.VPS_USER }}
-          SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+          HOST: ${{ secrets.VPS_HOST || vars.VPS_HOST }}
+          SSH_USER: ${{ secrets.VPS_USER || vars.VPS_USER }}
+          SSH_PORT: ${{ secrets.VPS_SSH_PORT || vars.VPS_SSH_PORT || '22' }}
         run: |
           set -euo pipefail
+          bash scripts/deploy-gate.sh --require-ready
           test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
           [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
           [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]

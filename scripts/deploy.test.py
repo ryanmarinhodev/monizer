@@ -174,6 +174,10 @@ else: print(os.environ['BUILD_RESULT'] + '\\t101')
                 result = subprocess.run(['bash', str(ROOT / 'scripts/deploy-gate.sh')], env=env, capture_output=True)
                 self.assertEqual(result.returncode, 1 if ci == 'failure' else 0, result.stderr)
                 self.assertEqual('ready=true' in out.read_text(), ready)
+                out.write_text('')
+                verified = subprocess.run(['bash', str(ROOT / 'scripts/deploy-gate.sh'), '--require-ready'], env=env, capture_output=True)
+                self.assertEqual(verified.returncode, 0 if ready else 1, verified.stderr)
+                self.assertEqual('ready=true' in out.read_text(), ready)
 
     def test_wait_mode_observes_completion_without_rebuilding(self):
         self.executable('git', '#!/bin/sh\nprintf "%s\\n" "$TEST_SHA"\n')

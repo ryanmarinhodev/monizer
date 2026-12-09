@@ -7,6 +7,9 @@ starts on a push to main and waits up to 90 minutes for the latest push run of
 **both** workflows for that exact main commit to succeed. Its gate polls every
 30 seconds without VPS secrets. A failed or cancelled workflow never qualifies.
 No CI or build gate is bypassed. A manual run on main retries this same gate.
+Approval of a PR review alone does not trigger deployment: merge the PR into main.
+After any production environment approval delay, the workflow rechecks both gates
+before opening SSH; a pending or failed rerun refuses deployment.
 The waiting job consumes GitHub Actions runner time; it performs no build.
 
 The image manifest revision must equal the tested commit. Tags resolve to digests
@@ -28,6 +31,11 @@ unattended deployment is desired. Configure these environment secrets:
 | VPS_SSH_PRIVATE_KEY | Private key whose public key is in that user's authorized_keys |
 | VPS_SSH_KNOWN_HOSTS | Verified OpenSSH known_hosts entry for the VPS; required       |
 | VPS_SSH_PORT        | Optional SSH port; defaults to 22                              |
+
+VPS_HOST, VPS_USER and VPS_SSH_PORT may also be environment variables; secrets
+take precedence. Set VPS_USER to the existing SSH login (root if that is the
+provisioned account), and VPS_HOST to the server IP without the user@ prefix.
+Keep local access notes in vps-acesso.md; this file is ignored by Git.
 
 Verify the host key fingerprint through the VPS console/provider before saving
 known_hosts. For a nonstandard port the entry uses [hostname]:port. The workflow

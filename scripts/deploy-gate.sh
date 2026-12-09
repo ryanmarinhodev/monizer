@@ -8,7 +8,8 @@ for ((attempt=0; attempt<attempts; attempt++)); do
   main=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
   if [[ "$commit" != "$main" ]]; then
     echo 'Skipping superseded commit.'
-    exit 0
+    [[ "${1:-}" != --require-ready ]]
+    exit $?
   fi
   ready=true
   for workflow in ci.yml fork-images.yml; do
@@ -27,7 +28,10 @@ for ((attempt=0; attempt<attempts; attempt++)); do
     printf 'ready=true\ncommit=%s\norder=%s\n' "$commit" "$order" >> "$GITHUB_OUTPUT"
     exit 0
   fi
-  if (( attempts == 1 )); then exit 0; fi
+  if (( attempts == 1 )); then
+    [[ "${1:-}" != --require-ready ]]
+    exit $?
+  fi
   echo "Waiting for CI and images ($((attempt + 1))/$attempts)."
   sleep 30
 done
