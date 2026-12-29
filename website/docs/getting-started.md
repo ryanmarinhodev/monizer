@@ -212,7 +212,7 @@ If you already have your history in another program or in your bank's downloads,
 
 ## Navigating the Application
 
-The bar at the top of every page gives access to all major features. Click the Monize logo to return to the dashboard.
+The bar at the top of every page gives access to all major features. When the links fit, click the Monize logo to return to the dashboard. On smaller screens or when the links need more room, open the menu at the left. Search opens below the bar so the other controls stay in place.
 
 ![The navigation bar](images/navigation-bar.png)
 

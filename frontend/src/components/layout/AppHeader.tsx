@@ -153,6 +153,24 @@ export function AppHeader() {
   const toolsExpanded = toolsOpen || tourOpensTools;
   const [aiOpen, setAiOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const availableRef = useRef<HTMLDivElement>(null);
+  const desktopRef = useRef<HTMLDivElement>(null);
+  const [crowded, setCrowded] = useState(false);
+
+  // Measure the full row even in drawer mode so longer translations, account
+  // names and a change of zoom can switch layouts in either direction.
+  useEffect(() => {
+    const available = availableRef.current;
+    const desktop = desktopRef.current;
+    if (!available || !desktop) return;
+    const observer = new ResizeObserver(() => {
+      setCrowded(desktop.offsetWidth > available.clientWidth);
+    });
+    observer.observe(available);
+    observer.observe(desktop);
+    return () => observer.disconnect();
+  }, []);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -172,7 +190,7 @@ export function AppHeader() {
   useClickOutside(adminRef, () => setAdminOpen(false));
   useClickOutside([searchRef, searchHelpRef], () => setSearchOpen(false));
 
-  // Focus the search input as it slides open.
+  // Focus the search input when the panel opens.
   useEffect(() => {
     if (searchOpen) {
       searchInputRef.current?.focus();
@@ -296,15 +314,16 @@ export function AppHeader() {
         anyMenuOpen ? 'transition-transform duration-200 ease-out' : ''
       }`}
     >
-      <div className="px-4 sm:px-6 lg:px-12">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
+      <div className="px-2 min-[360px]:px-4 sm:px-6 2xl:px-10">
+        <div className="relative flex h-16 items-center gap-2 min-[360px]:gap-4 sm:gap-6">
+          <div ref={availableRef} className="relative min-w-11 sm:flex-1">
             {/* Mobile hamburger menu button */}
-            <div className="xl:hidden">
+            <div className={crowded || mobileMenuOpen ? 'block' : 'xl:hidden'}>
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 mr-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md"
+                className="inline-flex size-11 items-center justify-center text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md"
                 aria-label={t('toggleMenu')}
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? (
                   <XMarkIcon className="w-6 h-6" aria-hidden="true" />
@@ -357,206 +376,212 @@ export function AppHeader() {
               />
             </div>
 
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="hidden xl:flex items-center gap-2 text-2xl font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
-            >
-              <Image
-                src="/icons/monize-logo-transparent.svg"
-                alt="Monize"
-                width={32}
-                height={32}
-                className="rounded"
-                priority
-              />
-              <span className="hidden xl:inline">Monize</span>
-            </button>
-            {(!isDelegateView ||
-              visibleNavLinks.length > 0 ||
-              visibleToolsLinks.length > 0 ||
-              showAiMenu) && (
-              <nav className="hidden xl:ml-8 xl:flex xl:items-center xl:space-x-4">
-                {visibleNavLinks.map((link) => (
-                  <button
-                    key={link.href}
-                    {...NAV_TOUR_ANCHORS[link.href]}
-                    onClick={() => router.push(link.href)}
-                    className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      isNavSectionActive(pathname, link.href)
-                        ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
-                        : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {t(link.labelKey)}
-                  </button>
-                ))}
-
-                {showAiMenu && (
-                  <>
-                    {/* AI Dropdown */}
-                    <div className="relative" ref={aiRef}>
+            <div className={crowded || mobileMenuOpen ? 'invisible absolute inset-0 overflow-clip' : ''}>
+              <div ref={desktopRef} className="hidden w-max items-center gap-6 xl:flex">
+                <button
+                  onClick={() => router.push('/dashboard')}
+                  className="flex items-center gap-2 text-2xl font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                >
+                  <Image
+                    src="/icons/monize-logo-transparent.svg"
+                    alt="Monize"
+                    width={32}
+                    height={32}
+                    className="rounded"
+                    priority
+                  />
+                  <span className="hidden 2xl:inline">Monize</span>
+                </button>
+                {(!isDelegateView ||
+                  visibleNavLinks.length > 0 ||
+                  visibleToolsLinks.length > 0 ||
+                  showAiMenu) && (
+                  <nav className="flex items-center gap-2 whitespace-nowrap 2xl:gap-3 [&_div.absolute]:whitespace-normal">
+                    {visibleNavLinks.map((link) => (
                       <button
-                        onClick={() => setAiOpen(!aiOpen)}
-                        className={`px-3 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
-                          isAiActive
+                        key={link.href}
+                        {...NAV_TOUR_ANCHORS[link.href]}
+                        onClick={() => router.push(link.href)}
+                        className={`px-2.5 py-2 text-sm font-medium rounded-md transition-colors ${
+                          isNavSectionActive(pathname, link.href)
                             ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
                             : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
                         }`}
                       >
-                        {t('ai')}
-                        <ChevronDownIcon className={`w-4 h-4 transition-transform ${aiOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        {t(link.labelKey)}
                       </button>
+                    ))}
 
-                      {aiOpen && (
-                        <div className="absolute left-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50">
-                          <div className="py-1">
-                            {visibleAiLinks.map((link) => {
-                              const active = isNavSectionActive(
-                                pathname,
-                                link.href,
-                              );
-                              return (
-                                <button
-                                  key={link.href}
-                                  onClick={() => {
-                                    router.push(link.href);
-                                    setAiOpen(false);
-                                  }}
-                                  className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
-                                    active
-                                      ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
-                                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                  }`}
-                                >
-                                  <NavItemIcon
-                                    href={link.href}
-                                    active={active}
-                                  />
-                                  {t(link.labelKey)}
-                                </button>
-                              );
-                            })}
-                          </div>
+                    {showAiMenu && (
+                      <>
+                        {/* AI Dropdown */}
+                        <div className="relative" ref={aiRef}>
+                          <button
+                            onClick={() => setAiOpen(!aiOpen)}
+                            className={`px-2.5 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
+                              isAiActive
+                                ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
+                                : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                            }`}
+                          >
+                            {t('ai')}
+                            <ChevronDownIcon className={`w-4 h-4 transition-transform ${aiOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                          </button>
+
+                          {aiOpen && (
+                            <div className="absolute left-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50">
+                              <div className="py-1">
+                                {visibleAiLinks.map((link) => {
+                                  const active = isNavSectionActive(
+                                    pathname,
+                                    link.href,
+                                  );
+                                  return (
+                                    <button
+                                      key={link.href}
+                                      onClick={() => {
+                                        router.push(link.href);
+                                        setAiOpen(false);
+                                      }}
+                                      className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
+                                        active
+                                          ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
+                                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                                      }`}
+                                    >
+                                      <NavItemIcon
+                                        href={link.href}
+                                        active={active}
+                                      />
+                                      {t(link.labelKey)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </>
-                )}
+                      </>
+                    )}
 
-                {visibleToolsLinks.length > 0 && (
-                  <>
-                    {/* Tools Dropdown */}
-                    <div className="relative" ref={toolsRef}>
-                      <button
-                        {...tourAnchor(TOUR_ANCHORS.navTools)}
-                        onClick={() => setToolsOpen(!toolsOpen)}
-                        className={`px-3 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
-                          isToolsActive
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
-                            : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }`}
-                      >
-                        {t('tools')}
-                        <ChevronDownIcon className={`w-4 h-4 transition-transform ${toolsExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />
-                      </button>
+                    {visibleToolsLinks.length > 0 && (
+                      <>
+                        {/* Tools Dropdown */}
+                        <div className="relative" ref={toolsRef}>
+                          <button
+                            {...tourAnchor(TOUR_ANCHORS.navTools)}
+                            onClick={() => setToolsOpen(!toolsOpen)}
+                            className={`px-2.5 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
+                              isToolsActive
+                                ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
+                                : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                            }`}
+                          >
+                            {t('tools')}
+                            <ChevronDownIcon className={`w-4 h-4 transition-transform ${toolsExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                          </button>
 
-                      {toolsExpanded && (
-                        <div
-                          {...tourAnchor(TOUR_ANCHORS.navToolsMenu)}
-                          className="absolute left-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50"
+                          {toolsExpanded && (
+                            <div
+                              {...tourAnchor(TOUR_ANCHORS.navToolsMenu)}
+                              className="absolute left-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50"
+                            >
+                              <div className="py-1">
+                                {visibleToolsLinks.map((link) => {
+                                  const active = isNavSectionActive(
+                                    pathname,
+                                    link.href,
+                                  );
+                                  return (
+                                    <button
+                                      key={link.href}
+                                      {...TOOLS_TOUR_ANCHORS[link.href]}
+                                      onClick={() => {
+                                        router.push(link.href);
+                                        setToolsOpen(false);
+                                      }}
+                                      className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
+                                        active
+                                          ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
+                                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                                      }`}
+                                    >
+                                      <NavItemIcon
+                                        href={link.href}
+                                        active={active}
+                                      />
+                                      {t(link.labelKey)}
+                                      {link.badge && (
+                                        <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
+                                          {link.badge}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Admin menu - only visible to admins */}
+                    {!isDelegateView && user?.role === 'admin' && (
+                      <div className="relative" ref={adminRef}>
+                        <button
+                          onClick={() => setAdminOpen(!adminOpen)}
+                          className={`px-2.5 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
+                            pathname.startsWith('/admin')
+                              ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
+                              : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                          }`}
                         >
-                          <div className="py-1">
-                            {visibleToolsLinks.map((link) => {
-                              const active = isNavSectionActive(
-                                pathname,
-                                link.href,
-                              );
-                              return (
-                                <button
-                                  key={link.href}
-                                  {...TOOLS_TOUR_ANCHORS[link.href]}
-                                  onClick={() => {
-                                    router.push(link.href);
-                                    setToolsOpen(false);
-                                  }}
-                                  className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
-                                    active
-                                      ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
-                                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                  }`}
-                                >
-                                  <NavItemIcon
-                                    href={link.href}
-                                    active={active}
-                                  />
-                                  {t(link.labelKey)}
-                                  {link.badge && (
-                                    <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
-                                      {link.badge}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
+                          {t('admin')}
+                          <ChevronDownIcon className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        </button>
+
+                        {adminOpen && (
+                          <div className="absolute left-0 mt-1 w-56 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50">
+                            <div className="py-1">
+                              {adminLinks.map((link) => {
+                                const active = isNavSectionActive(
+                                  pathname,
+                                  link.href,
+                                );
+                                return (
+                                  <button
+                                    key={link.href}
+                                    onClick={() => {
+                                      router.push(link.href);
+                                      setAdminOpen(false);
+                                    }}
+                                    className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
+                                      active
+                                        ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
+                                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                                    }`}
+                                  >
+                                    <NavItemIcon href={link.href} active={active} />
+                                    {t(link.labelKey)}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {/* Admin menu - only visible to admins */}
-                {!isDelegateView && user?.role === 'admin' && (
-                  <div className="relative" ref={adminRef}>
-                    <button
-                      onClick={() => setAdminOpen(!adminOpen)}
-                      className={`px-3 py-2 text-sm font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
-                        pathname.startsWith('/admin')
-                          ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
-                          : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
-                      }`}
-                    >
-                      {t('admin')}
-                      <ChevronDownIcon className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                    </button>
-
-                    {adminOpen && (
-                      <div className="absolute left-0 mt-1 w-56 bg-white dark:bg-gray-800 rounded-md shadow-lg dark:shadow-gray-700/50 border border-gray-200 dark:border-gray-700 z-50">
-                        <div className="py-1">
-                          {adminLinks.map((link) => {
-                            const active = isNavSectionActive(
-                              pathname,
-                              link.href,
-                            );
-                            return (
-                              <button
-                                key={link.href}
-                                onClick={() => {
-                                  router.push(link.href);
-                                  setAdminOpen(false);
-                                }}
-                                className={`flex w-full items-center gap-2.5 text-left px-4 py-2 text-sm transition-colors ${
-                                  active
-                                    ? 'bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
-                                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                }`}
-                              >
-                                <NavItemIcon href={link.href} active={active} />
-                                {t(link.labelKey)}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        )}
                       </div>
                     )}
-                  </div>
+                  </nav>
                 )}
-              </nav>
-            )}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center space-x-1 sm:space-x-4">
-            <div className="relative" ref={searchRef}>
-              <div className="flex items-center">
+          <div className="flex flex-1 items-center justify-between gap-1 sm:flex-none sm:gap-3 2xl:gap-4 [&>div>button]:inline-flex [&>div>button]:size-11 [&>div>button]:items-center [&>div>button]:justify-center">
+            <div ref={searchRef}>
+              <div className={searchOpen
+                ? 'absolute inset-x-0 top-full z-50 flex items-center gap-2 rounded-b-lg bg-white p-3 shadow-lg sm:left-auto sm:w-96 dark:bg-gray-800'
+                : 'hidden'}>
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -567,11 +592,7 @@ export function AppHeader() {
                   aria-label={t('search.label')}
                   aria-hidden={!searchOpen}
                   tabIndex={searchOpen ? 0 : -1}
-                  className={`overflow-hidden transition-all duration-200 ease-out rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                    searchOpen
-                      ? 'w-44 sm:w-64 px-3 py-1.5 mr-1 opacity-100'
-                      : 'w-0 px-0 py-1.5 border-transparent opacity-0 pointer-events-none'
-                  }`}
+                  className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                 />
                 {searchOpen && (
                   <SearchSyntaxHelp
@@ -582,37 +603,37 @@ export function AppHeader() {
                     }}
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (searchOpen) {
-                      submitSearch();
-                    } else {
-                      setSearchOpen(true);
-                    }
-                  }}
-                  aria-label={
-                    searchOpen ? t('search.submit') : t('search.open')
-                  }
-                  title={t('search.label')}
-                  className="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-5 h-5"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                    />
-                  </svg>
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (searchOpen) {
+                    submitSearch();
+                  } else {
+                    setSearchOpen(true);
+                  }
+                }}
+                aria-label={
+                  searchOpen ? t('search.submit') : t('search.open')
+                }
+                title={t('search.label')}
+                className="rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+              </button>
             </div>
             <ActionHistoryPanel />
             <NotificationBell />
@@ -623,11 +644,12 @@ export function AppHeader() {
             <button
               {...tourAnchor(TOUR_ANCHORS.navSettings)}
               onClick={() => router.push('/settings')}
-              className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              className={`flex h-11 min-w-11 items-center justify-center gap-2 px-2 text-sm font-medium rounded-md transition-colors ${
                 pathname === '/settings'
                   ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200'
                   : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
+              aria-label={t('settings')}
               title={t('settings')}
             >
               <svg
@@ -649,12 +671,13 @@ export function AppHeader() {
                   d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
                 />
               </svg>
-              <span className="hidden sm:inline">
+              <span className="hidden max-w-32 truncate sm:inline" title={user?.firstName || user?.email}>
                 {user?.firstName || user?.email}
               </span>
             </button>
             <Button
               variant="outline"
+              className="size-11 shrink-0 p-0"
               size="sm"
               onClick={handleLogout}
               title={t('logout')}
