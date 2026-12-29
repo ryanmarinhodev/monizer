@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@/test/render';
+import { act, render, screen, fireEvent, waitFor } from '@/test/render';
 import { AppHeader } from './AppHeader';
 import toast from 'react-hot-toast';
 import { endSignOut, isSigningOut } from '@/lib/logout-state';
@@ -554,6 +554,35 @@ describe('AppHeader', () => {
     const categoriesButtons = screen.getAllByText('Categories');
     fireEvent.click(categoriesButtons[0]);
     expect(mockPush).toHaveBeenCalledWith('/categories');
+  });
+
+  it('switches to the drawer when the links no longer fit and restores them on resize', async () => {
+    const observed: Element[] = [];
+    let resize: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resize = callback; }
+      observe(element: Element) { observed.push(element); }
+      disconnect() {}
+    });
+    try {
+      render(<AppHeader />);
+      const menu = screen.getByLabelText('Toggle menu');
+      const desktop = observed.find((element) => element.contains(screen.getByAltText('Monize')) && !element.contains(menu));
+      const available = observed.find((element) => element.contains(menu));
+      let width = 900;
+      Object.defineProperty(available, 'clientWidth', { get: () => width });
+      Object.defineProperty(desktop, 'offsetWidth', { value: 1000 });
+      await act(async () => resize());
+      expect(menu.parentElement).not.toHaveClass('xl:hidden');
+      expect(desktop?.parentElement).toHaveClass('invisible');
+
+      width = 1100;
+      await act(async () => resize());
+      expect(menu.parentElement).toHaveClass('xl:hidden');
+      expect(desktop?.parentElement).not.toHaveClass('invisible');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   describe('header search', () => {
