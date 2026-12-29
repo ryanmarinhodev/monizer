@@ -1,12 +1,12 @@
 name: Lighthouse CI
 
-# Accessibility, performance, and best-practices regression checks. Runs on PR
+# Accessibility, performance, and best-practices regression checks. Runs after merge
 # against public routes (the e2e stack does not auto-seed an authenticated
 # session, so we only audit pre-login pages here). Thresholds are conservative
 # starting points - tune after the first few runs to match reality.
 
 on:
-  pull_request:
+  push:
     branches: [main, develop]
     paths:
       - 'frontend/**'

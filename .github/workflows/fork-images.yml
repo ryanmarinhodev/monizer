@@ -16,8 +16,7 @@
 #
 # Triggers (two, because a `push` workflow runs from the copy of this file on
 # the pushed ref):
-#   * push to the curated branch globs below -- for branches that carry this
-#     file;
+#   * push to main after merge;
 #   * workflow_dispatch with an optional `ref` -- builds any branch/tag/SHA on
 #     demand, so a fork can keep `main` a clean mirror of upstream and still
 #     build anything. (workflow_dispatch only sees this file on the fork's
@@ -35,8 +34,6 @@ on:
   push:
     branches:
       - main
-      - 'feat/**'
-      - 'fork/**'
   workflow_dispatch:
     inputs:
       ref:
@@ -118,7 +115,7 @@ jobs:
           # immutable :<branch-slug>-<short-sha> so each commit's image is both
           # identifiable by branch at a glance and pinnable. Move :latest only on
           # the default branch, so feature/fork pushes never clobber :latest.
-          tags="$(printf '%s:%s\n%s:%s-%s\n' "$image" "$slug" "$image" "$slug" "$sha_short")"
+          tags="$(printf '%s:%s\n%s:%s-%s\n%s:sha-%s\n' "$image" "$slug" "$image" "$slug" "$sha_short" "$image" "$sha_full")"
           if [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then
             # $tags has no trailing newline ($() stripped it), so add one before
             # appending :latest -- otherwise it concatenates onto the last tag

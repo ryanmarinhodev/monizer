@@ -92,3 +92,5 @@ credentials/
 e2e/playwright-push-report/
 e2e/test-results-push/
 config.md
+# Local VPS access notes
+/vps-acesso.md
