@@ -20,8 +20,9 @@ skipped. Duplicate successful deployments are no-ops.
 
 ## GitHub configuration
 
-Enable Actions and GHCR publishing for this fork. Create the **production**
-environment; restrict deployment branches to main. Omit required reviewers if
+Enable Actions and GHCR publishing for this fork. Use the **VPS_HOST**
+environment and restrict deployment branches to main. This environment contains
+a variable also named VPS_HOST. Omit required reviewers if
 unattended deployment is desired. Configure these environment secrets:
 
 | Secret              | Value                                                          |

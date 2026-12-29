@@ -76,7 +76,11 @@ class DeployTests(unittest.TestCase):
         path.chmod(0o755)
 
     def run_deploy(self, mode='', order='100', sha=SHA):
-        return subprocess.run(['bash', str(self.script), sha, order, BACKEND, FRONTEND], env={**self.env, 'MODE': mode}, capture_output=True, text=True)
+        return subprocess.run(
+            ['bash', './deploy.sh', sha, order, BACKEND, FRONTEND],
+            cwd=self.p, env={**self.env, 'MODE': mode},
+            capture_output=True, text=True,
+        )
 
     def calls(self):
         path = self.p / 'calls'
