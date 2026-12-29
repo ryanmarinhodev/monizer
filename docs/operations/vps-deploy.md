@@ -1,5 +1,11 @@
 # Automatic deployment to the Monizer VPS
 
+Pull requests to main or develop build backend and frontend in parallel with
+Node 24 and separate npm caches. The frontend reports sizes from that same build.
+The PR checklist runs separately on main. Feature branches can still publish
+images by manual dispatch. Full CI, deployment validation and automatic image
+publishing run on pushes to main. A successful PR build alone does not deploy.
+
 After one-time provisioning, merging or pushing to main needs no SSH session,
 git pull or manual build. The existing CI Pipeline tests the commit; Fork Images
 builds backend/frontend once and adds sha-<full-commit> tags. Deploy to Production

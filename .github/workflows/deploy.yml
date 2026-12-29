@@ -1,19 +1,13 @@
 name: Deploy to Production
 
 on:
-  pull_request:
-    paths:
-      - .github/workflows/deploy.yml
-      - .github/workflows/fork-images.yml
-      - scripts/deploy*
-      - docker-compose.fork.yml
   push:
     branches: [main]
   workflow_dispatch:
 
 # Serialize pushes and retries. Never cancel a live SSH deploy.
 concurrency:
-  group: production-deploy-${{ github.event.pull_request.number || 'main' }}
+  group: production-deploy-main
   cancel-in-progress: false
 
 permissions:
@@ -36,7 +30,7 @@ jobs:
     needs: validate
     if: >-
       github.repository == 'ryanmarinhodev/monizer' &&
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 100
     permissions:

@@ -1,0 +1,57 @@
+name: PR Build
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Report bundle sizes
+        if: matrix.app == 'frontend'
+        run: |
+          {
+            echo "## Frontend bundle sizes"
+            echo
+            echo '| Path | Size |'
+            echo '|------|------|'
+            # Top 20 largest files under .next/static
+            find .next/static -type f -printf '%s\t%P\n' \
+              | sort -rn | head -20 \
+              | awk '{ printf "| %s | %.1f KB |\n", $2, $1/1024 }'
+            echo
+            echo '### Totals'
+            echo
+            TOTAL_STATIC=$(du -sb .next/static | cut -f1)
+            TOTAL_STANDALONE=$(du -sb .next/standalone 2>/dev/null | cut -f1 || echo 0)
+            printf -- '- .next/static: **%.1f MB**\n' "$(echo "$TOTAL_STATIC/1048576" | bc -l)"
+            printf -- '- .next/standalone: **%.1f MB**\n' "$(echo "$TOTAL_STANDALONE/1048576" | bc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"

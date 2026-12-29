@@ -16,8 +16,7 @@
 #
 # Triggers (two, because a `push` workflow runs from the copy of this file on
 # the pushed ref):
-#   * push to the curated branch globs below -- for branches that carry this
-#     file;
+#   * push to main after merge;
 #   * workflow_dispatch with an optional `ref` -- builds any branch/tag/SHA on
 #     demand, so a fork can keep `main` a clean mirror of upstream and still
 #     build anything. (workflow_dispatch only sees this file on the fork's
@@ -35,8 +34,6 @@ on:
   push:
     branches:
       - main
-      - 'feat/**'
-      - 'fork/**'
   workflow_dispatch:
     inputs:
       ref:
