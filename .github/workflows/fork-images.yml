@@ -79,7 +79,7 @@ jobs:
         with:
           # On push this is the pushed ref; on dispatch it's the chosen ref (or
           # this workflow's branch when the input is left blank).
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
       # GHCR namespaces must be lowercase, but owner logins can carry uppercase

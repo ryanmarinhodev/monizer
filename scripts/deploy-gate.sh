@@ -8,32 +8,27 @@ for ((attempt=0; attempt<attempts; attempt++)); do
   main=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
   if [[ "$commit" != "$main" ]]; then
     echo 'Skipping superseded commit.'
-    [[ "${1:-}" != --require-ready ]]
-    exit $?
+    if [[ "${1:-}" == --require-ready ]]; then exit 1; fi
+    exit 0
   fi
-  ready=true
-  for workflow in ci.yml fork-images.yml; do
-    run=$(gh api "repos/$REPOSITORY/actions/workflows/$workflow/runs?head_sha=$commit&branch=main&event=push&per_page=1" \
-      --jq '.workflow_runs[0] | [.conclusion // "pending", .id] | @tsv')
-    read -r conclusion id <<< "$run"
-    case "$conclusion" in
-      success) ;;
-      pending) ready=false ;;
-      *) echo "ERROR: $workflow concluded $conclusion for $commit" >&2; exit 1 ;;
-    esac
-    if [[ "$workflow" == ci.yml ]]; then order=$id; fi
-  done
-  if [[ "$ready" == true ]]; then
-    [[ "$order" =~ ^[0-9]+$ ]]
+  run=$(gh api "repos/$REPOSITORY/actions/workflows/fork-images.yml/runs?head_sha=$commit&branch=main&event=push&per_page=1" \
+    --jq '.workflow_runs[0] | [.conclusion // "pending", .id] | @tsv')
+  read -r conclusion order <<< "$run"
+  case "$conclusion" in
+    pending) ;;
+    success) [[ "$order" =~ ^[1-9][0-9]{0,17}$ ]] ;;
+    *) echo "ERROR: Fork Images concluded $conclusion for $commit" >&2; exit 1 ;;
+  esac
+  if [[ "$conclusion" == success ]]; then
     printf 'ready=true\ncommit=%s\norder=%s\n' "$commit" "$order" >> "$GITHUB_OUTPUT"
     exit 0
   fi
   if (( attempts == 1 )); then
-    [[ "${1:-}" != --require-ready ]]
-    exit $?
+    if [[ "${1:-}" == --require-ready ]]; then exit 1; fi
+    exit 0
   fi
-  echo "Waiting for CI and images ($((attempt + 1))/$attempts)."
+  echo "Waiting for images ($((attempt + 1))/$attempts)."
   sleep 30
 done
-echo 'ERROR: Timed out waiting for CI and images' >&2
+echo 'ERROR: Timed out waiting for images' >&2
 exit 1

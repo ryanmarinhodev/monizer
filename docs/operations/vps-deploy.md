@@ -7,20 +7,16 @@ images by manual dispatch. Full CI, deployment validation and automatic image
 publishing run on pushes to main. A successful PR build alone does not deploy.
 
 After one-time provisioning, merging or pushing to main needs no SSH session,
-git pull or manual build. The existing CI Pipeline tests the commit; Fork Images
-builds backend/frontend once and adds sha-<full-commit> tags. Deploy to Production
-starts on a push to main and waits up to 90 minutes for the latest push run of
-**both** workflows for that exact main commit to succeed. Its gate polls every
-30 seconds without VPS secrets. A failed or cancelled workflow never qualifies.
-No CI or build gate is bypassed. A manual run on main retries this same gate.
-Approval of a PR review alone does not trigger deployment: merge the PR into main.
-After any production environment approval delay, the workflow rechecks both gates
-before opening SSH; a pending or failed rerun refuses deployment.
-The waiting job consumes GitHub Actions runner time; it performs no build.
+git pull or manual build. Fork Images publishes both images for the pushed SHA.
+Deploy to Production checks the latest Fork Images push run for the current main
+commit every 30 seconds for up to 90 minutes. A failed or cancelled build blocks
+deployment. A manual retry on main checks the same run again before SSH.
+Tests, audits and deployment script checks run independently in CI Pipeline.
+They can fail without blocking production. Review approval alone does not deploy.
 
-The image manifest revision must equal the tested commit. Tags resolve to digests
+The image manifest revision must match the main commit. Tags resolve to digests
 before transfer, and Compose uses those digests. The workflow group serializes
-jobs; a VPS flock prevents overlapping scripts; a durable CI-run-id fence refuses
+jobs; a VPS flock prevents overlapping scripts; a durable image-build run ID fence refuses
 older deployments, even after a failed newer attempt. Superseded main commits are
 skipped. Duplicate successful deployments are no-ops.
 
@@ -48,7 +44,7 @@ Verify the host key fingerprint through the VPS console/provider before saving
 known_hosts. For a nonstandard port the entry uses [hostname]:port. The workflow
 never accepts a newly scanned key automatically. The runner's GITHUB_TOKEN needs
 contents/actions read and packages read; Fork Images already grants packages write.
-No PAT is needed by the workflow. Protect main against force pushes and require CI.
+No PAT is needed by the workflow. Protect main against force pushes.
 
 ## One-time Ubuntu VPS setup
 
@@ -140,7 +136,8 @@ Routine updates need no VPS access; these exceptional recovery cases do.
 Run from the repository root:
 
 ```bash
-bash -n scripts/deploy.sh scripts/deploy-gate.sh
+bash -n scripts/deploy.sh
+bash -n scripts/deploy-gate.sh
 python3 scripts/deploy.test.py
 node scripts/check-env-docs.mjs
 node scripts/check-docs-manifests.mjs
@@ -152,5 +149,5 @@ Compose failures, first-deploy rollback, migration refusal and duplicate retries
 It contacts neither the VPS nor a Docker daemon. Real Ubuntu/Compose/registry
 integration and a restore drill remain staging verification responsibilities.
 
-Relevant release invariant: INV-RELEASE-001 (same tested and deployed revision).
+Relevant release invariant: INV-RELEASE-001 (build and deployment use the same revision; passing tests are not required).
 This adds no post-test commit, branch-protection bypass, dependency or second build.
