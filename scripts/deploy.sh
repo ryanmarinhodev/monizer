@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Run only on the existing Ubuntu VPS; args: commit, CI push run id, two digests.
+# Run only on the existing Ubuntu VPS; args: commit, image build run id, two digests.
 set -Eeuo pipefail
 umask 077
 fail() { echo "ERROR: $*" >&2; exit 1; }
-[[ $# == 4 ]] || fail 'Expected commit, CI run id, backend digest, frontend digest'
+[[ $# == 4 ]] || fail 'Expected commit, image build run id, backend digest, frontend digest'
 commit=$1 order=$2
 [[ "$commit" =~ ^[a-f0-9]{40}$ && "$order" =~ ^[1-9][0-9]{0,17}$ ]] || fail 'Invalid revision/order'
 [[ "$3" =~ ^ghcr.io/ryanmarinhodev/monize-backend@sha256:[a-f0-9]{64}$ ]] || fail 'Invalid backend digest'

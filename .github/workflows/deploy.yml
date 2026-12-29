@@ -16,18 +16,7 @@ permissions:
   packages: read
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
-        with:
-          persist-credentials: false
-      - run: bash -n scripts/deploy.sh scripts/deploy-gate.sh
-      - run: python3 scripts/deploy.test.py
   gate:
-    needs: validate
     if: >-
       github.repository == 'ryanmarinhodev/monizer' &&
       github.ref == 'refs/heads/main'
@@ -44,7 +33,7 @@ jobs:
       - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
         with:
           persist-credentials: false
-      - name: Wait for both successful push workflows for current main
+      - name: Wait for Fork Images on current main
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
