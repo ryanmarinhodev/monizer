@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Failure-path tests with fake Docker/GitHub; never contacts a host or daemon."""
 import fcntl
-import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -68,16 +68,18 @@ class DeployTests(unittest.TestCase):
         self.executable('sleep', '#!/bin/sh\nexit 0\n')
         # Same kernel flock primitive on macOS, where util-linux CLI is absent.
         self.executable('flock', '#!/usr/bin/env python3\nimport fcntl,sys\nfcntl.flock(int(sys.argv[-1]), fcntl.LOCK_EX | fcntl.LOCK_NB)\n')
-        self.env = {**os.environ, 'FIXTURE': str(self.p), 'PATH': str(self.p / 'bin') + ':' + os.environ['PATH']}
+        # Keep the host's shell startup settings and credentials out of the fixture.
+        (self.p / 'bin' / 'python3').symlink_to(sys.executable)
+        self.env = {'FIXTURE': str(self.p), 'PATH': f'{self.p}/bin:/usr/bin:/bin'}
 
     def executable(self, name, text):
         path = self.p / 'bin' / name
         path.write_text(text)
         path.chmod(0o755)
 
-    def run_deploy(self, mode='', order='100', sha=SHA):
+    def run_deploy(self, mode=''):
         return subprocess.run(
-            ['bash', './deploy.sh', sha, order, BACKEND, FRONTEND],
+            ['/bin/bash', './deploy.sh', SHA, '100', BACKEND, FRONTEND],
             cwd=self.p, env={**self.env, 'MODE': mode},
             capture_output=True, text=True,
         )
@@ -158,7 +160,13 @@ class DeployTests(unittest.TestCase):
         self.assertTrue((self.p / '.deploy-blocked').exists())
 
     def test_invalid_commit_cannot_reach_docker(self):
-        self.assertNotEqual(self.run_deploy(sha='main; touch bad').returncode, 0)
+        result = subprocess.run(
+            ['/bin/bash', './deploy.sh', 'main; touch bad', '100', BACKEND, FRONTEND],
+            cwd=self.p, env=self.env, capture_output=True, text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Invalid revision/order', result.stderr)
+        self.assertFalse((self.p / 'bad').exists())
         self.assertEqual(self.calls(), '')
 
     def test_gate_requires_both_workflows_and_current_commit(self):
